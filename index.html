@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KBCT Meteogram</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding: 20px;
+        }
+        h2 {
+            color: #ffffff;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            max-width: 1000px;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: #1e1e1e;
+        }
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+        th {
+            background-color: #2c2c2c;
+            color: #4da6ff;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #2a2a2a;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>KBCT (Boca Raton) - Next 24 Hours</h2>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Temp</th>
+                <th>Dew Point</th>
+                <th>PoP</th>
+                <th>QPF</th>
+                <th>Wind</th>
+                <th>Gusts</th>
+            </tr>
+        </thead>
+        <tbody id="weather-table-body">
+            </tbody>
+    </table>
+
+    <script>
+        // Helper function to convert wind degrees to cardinal directions
+        function getWindDirection(degree) {
+            const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+            const index = Math.round((degree % 360) / 22.5);
+            return directions[index % 16];
+        }
+
+        async function fetchWeatherData() {
+            // The exact API URL we built, plus forecast_hours=24
+            const url = "https://api.open-meteo.com/v1/forecast?latitude=26.378&longitude=-80.107&hourly=temperature_2m,dew_point_2m,precipitation_probability,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York&forecast_hours=24";
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                const tbody = document.getElementById("weather-table-body");
+
+                // Loop through the 24 hours of data
+                for (let i = 0; i < 24; i++) {
+                    // Format the time (e.g., 3:00 PM)
+                    const rawTime = data.hourly.time[i];
+                    const dateObj = new Date(rawTime);
+                    const timeString = dateObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+                    // Extract and round the variables
+                    const temp = Math.round(data.hourly.temperature_2m[i]);
+                    const dewPoint = Math.round(data.hourly.dew_point_2m[i]);
+                    const pop = data.hourly.precipitation_probability[i];
+                    const qpf = data.hourly.precipitation[i].toFixed(2);
+                    const windSpeed = Math.round(data.hourly.wind_speed_10m[i]);
+                    const windDir = getWindDirection(data.hourly.wind_direction_10m[i]);
+                    const windGust = Math.round(data.hourly.wind_gusts_10m[i]);
+
+                    // Create a new table row and inject the HTML
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td><strong>${timeString}</strong></td>
+                        <td>${temp}°F</td>
+                        <td>${dewPoint}°F</td>
+                        <td>${pop}%</td>
+                        <td>${qpf}"</td>
+                        <td>${windDir} ${windSpeed} mph</td>
+                        <td>${windGust} mph</td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                }
+            } catch (error) {
+                console.error("Error fetching weather data:", error);
+                document.getElementById("weather-table-body").innerHTML = "<tr><td colspan='7'>Failed to load data. Check console.</td></tr>";
+            }
+        }
+
+        // Run the function when the page loads
+        fetchWeatherData();
+    </script>
+</body>
+</html>
